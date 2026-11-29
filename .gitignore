@@ -1,0 +1,21 @@
+# Node.js dependencies & build output
+node_modules/
+
+# SQLite database (Railway will create a fresh one)
+data/floral_blossom.db
+data/.master_key
+
+# TLS certs (Railway will generate fresh ones)
+certs/server.key
+certs/rsa_auth_private.pem
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local

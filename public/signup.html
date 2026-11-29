@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Sign Up — Floral Blossom</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="Return to Floral Blossom Home">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Botanical Studio • Home</span>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Navigation">
+        <a href="/">Home</a>
+        <a href="/#catalog">Shop</a>
+        <a href="/security">Security Specs</a>
+      </nav>
+      <div class="header-controls">
+        <div class="a11y-font-group" role="group" aria-label="Text size on this page only">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root">
+    <div class="auth-shell card" style="width:min(560px, 94vw);">
+      <span class="badge badge-sage" style="margin-bottom:10px;">🛡️ Real-Time Regex + Limit Validation + Unique Password</span>
+      <h1 style="font-size:2rem;margin-bottom:6px;">Create Customer Account</h1>
+      <p style="color:var(--text-muted);margin-bottom:18px;">
+        All fields validate live as you type. Passwords must be unique across every user, and data is stored encrypted with <strong>AES-256-GCM</strong>.
+      </p>
+
+      <div id="signupAlert" role="alert"></div>
+
+      <form id="customerSignupForm" novalidate>
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="suUsername">Username (Alphabets Only)</label>
+            <span id="suUserCounter" class="char-counter">0 / 30</span>
+          </div>
+          <input type="text" id="suUsername" required placeholder="e.g., Zainab Fatima (no 123 digits)" />
+          <div id="suUserError" class="field-error"></div>
+          <div class="field-hint">Regex: /^[A-Za-z]+(?: [A-Za-z]+)*$/ — typing digits immediately flags an error.</div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="suEmail">Email Address (Max 50 Chars)</label>
+            <span id="suEmailCounter" class="char-counter">0 / 50</span>
+          </div>
+          <input type="email" id="suEmail" required placeholder="zainab@example.com" />
+          <div id="suEmailError" class="field-error"></div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="suPhone">Phone Number (Digits Only — No Alphabets)</label>
+            <span id="suPhoneCounter" class="char-counter">0 / 15</span>
+          </div>
+          <input type="tel" id="suPhone" required placeholder="03001234567" />
+          <div id="suPhoneError" class="field-error"></div>
+          <div class="field-hint">Typing alphabets (a–z) shows an immediate error.</div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="suAddress">Delivery Address (Sargodha)</label>
+            <span id="suAddrCounter" class="char-counter">0 / 160</span>
+          </div>
+          <input type="text" id="suAddress" maxlength="160" placeholder="University Road, near UOS Sargodha" />
+          <div id="suAddrError" class="field-error"></div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="suPassword">Unique Password (8–32 Chars)</label>
+            <span id="suPassCounter" class="char-counter">0 / 32</span>
+          </div>
+          <input type="password" id="suPassword" required placeholder="Use uppercase, lowercase, digit & symbol" />
+          <div id="suPassError" class="field-error"></div>
+          <div class="field-hint">Must be unique (two users cannot share the same password).</div>
+        </div>
+
+        <button type="submit" id="signupSubmitBtn" class="btn btn-primary" style="width:100%;">
+          🌸 Encrypt &amp; Register Account
+        </button>
+      </form>
+
+      <p style="margin-top:16px;text-align:center;font-size:0.9rem;color:var(--text-muted);">
+        Already registered? <a href="/login">Sign In Here</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Floral Blossom • <a href="/">Return Home</a></span>
+      <span>Real-time Regex, Limit Code &amp; AES-256-GCM Storage</span>
+    </div>
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/validation.js"></script>
+  <script src="/js/crypto-client.js"></script>
+  <script src="/js/ai-widget.js"></script>
+  <script>
+    (() => {
+      const { LIMITS, attachRealtimeField, validateField } = window.FloralValidation;
+      const uEl = document.getElementById('suUsername');
+      const eEl = document.getElementById('suEmail');
+      const pEl = document.getElementById('suPhone');
+      const aEl = document.getElementById('suAddress');
+      const pwEl = document.getElementById('suPassword');
+      const alertBox = document.getElementById('signupAlert');
+
+      const checkU = attachRealtimeField(uEl, document.getElementById('suUserError'), document.getElementById('suUserCounter'), 'username', LIMITS.USERNAME_MAX);
+      const checkE = attachRealtimeField(eEl, document.getElementById('suEmailError'), document.getElementById('suEmailCounter'), 'email', LIMITS.EMAIL_MAX);
+      const checkP = attachRealtimeField(pEl, document.getElementById('suPhoneError'), document.getElementById('suPhoneCounter'), 'phone', LIMITS.PHONE_MAX);
+      const checkA = attachRealtimeField(aEl, document.getElementById('suAddrError'), document.getElementById('suAddrCounter'), 'address', LIMITS.ADDRESS_MAX);
+      const checkPw = attachRealtimeField(pwEl, document.getElementById('suPassError'), document.getElementById('suPassCounter'), 'password', LIMITS.PASSWORD_MAX);
+
+      document.getElementById('customerSignupForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.className = '';
+        alertBox.textContent = '';
+
+        const okU = checkU() && !validateField('username', uEl.value);
+        const okE = checkE() && !validateField('email', eEl.value);
+        const okP = checkP() && !validateField('phone', pEl.value);
+        const okPw = checkPw() && !validateField('password', pwEl.value);
+        const okA = !validateField('address', aEl.value);
+
+        if (!okU || !okE || !okP || !okPw || !okA) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = 'Please fix the highlighted validation errors before submitting.';
+          return;
+        }
+
+        const btn = document.getElementById('signupSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Encrypting & Registering...';
+
+        try {
+          const envelope = await window.FloralCrypto.encryptEnvelope({
+            username: uEl.value.trim(),
+            email: eEl.value.trim(),
+            phone: pEl.value.trim(),
+            address: aEl.value.trim(),
+            password: pwEl.value,
+            ts: Date.now()
+          });
+          const res = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ envelope })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alertBox.className = 'alert alert-error';
+            alertBox.textContent = data.error || 'Registration failed.';
+            if (data.errors?.password) {
+              document.getElementById('suPassError').textContent = data.errors.password;
+              pwEl.classList.add('input-error');
+            }
+          } else {
+            window.location.href = '/';
+          }
+        } catch (err) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = err.message || 'Signup failed.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🌸 Encrypt & Register Account';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

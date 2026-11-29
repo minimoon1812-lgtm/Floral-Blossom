@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Floral Blossom Logo">
+  <defs>
+    <linearGradient id="petalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d86b82"/>
+      <stop offset="100%" stop-color="#9e344e"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5d8b6f"/>
+      <stop offset="100%" stop-color="#355b44"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#fcf7f2"/>
+  <path d="M32 52 C22 44 16 38 15 30 C23 30 29 36 32 45 Z" fill="url(#leafGrad)"/>
+  <path d="M32 52 C42 44 48 38 49 30 C41 30 35 36 32 45 Z" fill="url(#leafGrad)"/>
+  <circle cx="32" cy="18" r="9" fill="url(#petalGrad)" opacity="0.92"/>
+  <circle cx="21" cy="26" r="9" fill="url(#petalGrad)" opacity="0.88"/>
+  <circle cx="43" cy="26" r="9" fill="url(#petalGrad)" opacity="0.88"/>
+  <circle cx="25" cy="37" r="8.5" fill="url(#petalGrad)" opacity="0.95"/>
+  <circle cx="39" cy="37" r="8.5" fill="url(#petalGrad)" opacity="0.95"/>
+  <circle cx="32" cy="29" r="6.5" fill="#f3c669"/>
+  <circle cx="32" cy="29" r="3" fill="#b46e26"/>
+</svg>

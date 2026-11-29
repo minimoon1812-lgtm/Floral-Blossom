@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Digitally Signed Orders — Floral Blossom</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Order History &amp; Receipts</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="/">Home</a>
+        <a href="/#catalog">Shop</a>
+        <a href="/checkout">Checkout</a>
+        <a href="/security">Security Specs</a>
+      </nav>
+      <div class="header-controls">
+        <div class="a11y-font-group">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+        <div id="authNavSlot" class="header-controls"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h1>My Orders &amp; RSA-SHA256 Signatures</h1>
+          <p>Delivery addresses are decrypted from AES-256-GCM only for your authenticated session, and each receipt carries an RSA-SHA256 digital signature.</p>
+        </div>
+      </div>
+      <div id="ordersBox">Loading orders...</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Floral Blossom • <a href="/">Return Home</a></span>
+      <span>Cryptographically Signed Order Receipts</span>
+    </div>
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/ai-widget.js"></script>
+  <script>
+    (() => {
+      const { escapeHtml, startIdleAutoLogout } = window.FloralUI;
+      startIdleAutoLogout({ isAdmin: false, topicType: 'browsing' });
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        const box = document.getElementById('ordersBox');
+        const res = await fetch('/api/orders/mine');
+        if (res.status === 401) {
+          box.innerHTML = `<div class="alert alert-info">Please <a href="/login?next=/orders">log in as a customer</a> to view your orders.</div>`;
+          return;
+        }
+        const data = await res.json();
+        const orders = data.orders || [];
+        if (orders.length === 0) {
+          box.innerHTML = `<div class="card">No orders placed yet. <a href="/">Shop fresh blooms</a>!</div>`;
+          return;
+        }
+        box.innerHTML = orders
+          .map(
+            (o) => `
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+              <div>
+                <h3 style="margin:0;">Order ${escapeHtml(o.orderCode)}</h3>
+                <span style="font-size:0.82rem;color:var(--text-muted);">${escapeHtml(o.createdAt)}</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge badge-sage">${escapeHtml(o.status)}</span>
+                <span class="badge ${o.signatureValid ? 'badge-success' : 'badge-danger'}">
+                  ${o.signatureValid ? '✓ RSA Signature Valid' : '✗ Signature Invalid'}
+                </span>
+              </div>
+            </div>
+            <p><strong>Delivery Address (AES-256-GCM Decrypted):</strong> ${escapeHtml(o.deliveryAddress)} (${o.lat.toFixed(4)}, ${o.lng.toFixed(4)})</p>
+            <ul>
+              ${o.items.map((i) => `<li>${escapeHtml(i.name)} × ${i.qty} — Rs. ${(i.price * i.qty).toLocaleString()}</li>`).join('')}
+            </ul>
+            <p><strong>Total:</strong> Rs. ${Number(o.totalAmount).toLocaleString()}</p>
+            <div style="font-size:0.8rem;">
+              <strong>RSA-SHA256 Digital Signature:</strong>
+              <span class="mono-box">${escapeHtml(o.digitalSignature)}</span>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backend Dashboard — Floral Blossom Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="Floral Blossom Storefront Home">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Backend Admin Dashboard</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#secCategories">Categories CRUD</a>
+        <a href="#secProducts">Products CRUD</a>
+        <a href="#secVault">Encrypted Vault</a>
+        <a href="#secOrders">Orders</a>
+        <a href="#secAudit">Security Logs</a>
+      </nav>
+      <div class="header-controls">
+        <div class="a11y-font-group">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+        <div id="authNavSlot" class="header-controls"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h1>Backend Management &amp; Security Dashboard</h1>
+          <p>Manage separate Categories &amp; Products, inspect AES-256-GCM encrypted records &amp; decrypt vault, review orders, and configure Groq AI.</p>
+        </div>
+        <span class="badge badge-danger">Admin Auto-Logout: 3 min Idle</span>
+      </div>
+
+      <div id="adminAlert" role="alert"></div>
+
+      <!-- KPI Cards -->
+      <div id="kpiGrid" class="product-grid" style="grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));margin-bottom:28px;"></div>
+
+      <!-- 1. CATEGORIES CRUD (Separate from Products) -->
+      <section id="secCategories" class="card" style="margin-bottom:26px;">
+        <div class="section-header" style="margin-bottom:14px;">
+          <div>
+            <h2>1. Categories Management (Add / Update / Delete)</h2>
+            <p>Categories are completely separate from Products. Add brand-new custom categories and they appear immediately on the storefront.</p>
+          </div>
+        </div>
+
+        <form id="categoryForm" style="display:grid;grid-template-columns:1fr 90px 1.6fr auto auto;gap:10px;align-items:end;margin-bottom:16px;">
+          <input type="hidden" id="catEditId" value="" />
+          <div class="form-group" style="margin:0;">
+            <label for="catName" class="form-label-row">Category Name</label>
+            <input type="text" id="catName" maxlength="40" required placeholder="e.g., Dried Lavender &amp; Succulents" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="catIcon" class="form-label-row">Icon</label>
+            <input type="text" id="catIcon" maxlength="8" value="🌷" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="catDesc" class="form-label-row">Description</label>
+            <input type="text" id="catDesc" maxlength="200" placeholder="Short description of this category" />
+          </div>
+          <button type="submit" id="catSaveBtn" class="btn btn-primary">+ Add Category</button>
+          <button type="button" id="catCancelBtn" class="btn btn-outline" style="display:none;">Cancel</button>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Category</th>
+                <th>Slug</th>
+                <th>Description</th>
+                <th>Products</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="categoriesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. PRODUCTS CRUD (Separate from Categories) -->
+      <section id="secProducts" class="card" style="margin-bottom:26px;">
+        <div class="section-header" style="margin-bottom:14px;">
+          <div>
+            <h2>2. Products Management (Add / Update / Delete)</h2>
+            <p>Create, edit, or delete individual floral products linked to any category.</p>
+          </div>
+        </div>
+
+        <form id="productForm" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;margin-bottom:16px;">
+          <input type="hidden" id="prodEditId" value="" />
+          <div class="form-group" style="margin:0;">
+            <label for="prodName" class="form-label-row">Product Name</label>
+            <input type="text" id="prodName" maxlength="60" required placeholder="e.g., Blush Sakura Box" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="prodCatId" class="form-label-row">Category</label>
+            <select id="prodCatId" required></select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="prodPrice" class="form-label-row">Price (Rs.)</label>
+            <input type="number" id="prodPrice" min="100" max="500000" required value="3500" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="prodStock" class="form-label-row">Stock</label>
+            <input type="number" id="prodStock" min="0" max="10000" required value="15" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="prodOccasion" class="form-label-row">Occasion</label>
+            <input type="text" id="prodOccasion" maxlength="30" value="Birthday" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="prodImage" class="form-label-row">Image Asset</label>
+            <select id="prodImage">
+              <option value="/images/bouquet-rose.jpg">Velvet Rose Bouquet</option>
+              <option value="/images/bouquet-meadow.jpg">Sunlit Meadow Pitcher</option>
+              <option value="/images/orchid-pot.jpg">White Ceramic Orchid</option>
+              <option value="/images/hero-floral.jpg">Boutique Counter</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;grid-column:1 / -1;">
+            <label for="prodDesc" class="form-label-row">Description</label>
+            <input type="text" id="prodDesc" maxlength="400" placeholder="Artisanal bouquet description..." />
+          </div>
+          <div style="grid-column:1 / -1;display:flex;gap:10px;align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;">
+              <input type="checkbox" id="prodFeatured" checked /> Featured on Storefront
+            </label>
+            <button type="submit" id="prodSaveBtn" class="btn btn-primary">+ Add Product</button>
+            <button type="button" id="prodCancelBtn" class="btn btn-outline" style="display:none;">Cancel Edit</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Occasion</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. ENCRYPTED USER DATABASE & ADMIN DECRYPT VAULT -->
+      <section id="secVault" class="card" style="margin-bottom:26px;">
+        <div class="section-header" style="margin-bottom:14px;">
+          <div>
+            <h2>3. Encrypted User Database &amp; Admin Password Decrypt Vault</h2>
+            <p>All sensitive data is stored encrypted in SQLite (<code>AES-256-GCM</code> + <code>PBKDF2-HMAC-SHA512</code>). Click <strong>Decrypt Record</strong> to view plaintext (logged in Security Audit).</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Email (AES-256-GCM Ciphertext)</th>
+                <th>Password Hash (PBKDF2) &amp; Vault Ciphertext</th>
+                <th>Admin Decrypt</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+        <div id="decryptedBox" style="margin-top:14px;"></div>
+      </section>
+
+      <!-- 4. ORDERS & GROQ AI SETTINGS -->
+      <section id="secOrders" class="card" style="margin-bottom:26px;">
+        <h2>4. Orders &amp; RSA-SHA256 Signature Status</h2>
+        <div class="table-wrap" style="margin-bottom:20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Order Code</th>
+                <th>Customer</th>
+                <th>Decrypted Address &amp; Pin</th>
+                <th>Total</th>
+                <th>RSA Signature</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+
+        <h3>5. Groq AI Agent Configuration (1000-Token Cap + Encrypted Key Storage)</h3>
+        <form id="groqForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <input type="password" id="groqKeyInput" style="max-width:420px;" placeholder="Optional gsk_... Groq API key (leave empty for offline FAQ mode)" />
+          <button type="submit" class="btn btn-sage">Save Encrypted Groq Key</button>
+          <button type="button" id="clearGroqBtn" class="btn btn-outline">Clear Key (Use Fallback)</button>
+        </form>
+      </section>
+
+      <!-- 5. SECURITY AUDIT LOGS -->
+      <section id="secAudit" class="card">
+        <h2>6. Live Security Audit Logs (SQLi Blocks, Buffer Limits, Logins, Decrypts)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Event</th>
+                <th>Severity</th>
+                <th>Actor</th>
+                <th>Details</th>
+                <th>IP</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (() => {
+      const { escapeHtml, startIdleAutoLogout } = window.FloralUI;
+      const alertBox = document.getElementById('adminAlert');
+      let cachedCategories = [];
+      let cachedProducts = [];
+
+      function showAlert(msg, type = 'success') {
+        alertBox.className = `alert alert-${type}`;
+        alertBox.textContent = msg;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      startIdleAutoLogout({
+        isAdmin: true,
+        topicType: 'admin',
+        onLogoutRedirect: (msg) => {
+          window.location.href = `/admin/login?reason=${encodeURIComponent(msg)}`;
+        }
+      });
+
+      async function loadAll() {
+        const ovRes = await fetch('/api/admin/overview');
+        if (ovRes.status === 401) {
+          window.location.href = '/admin/login?reason=Please+sign+in+to+access+Admin+Dashboard';
+          return;
+        }
+        const ov = await ovRes.json();
+        const s = ov.stats;
+        document.getElementById('kpiGrid').innerHTML = `
+          <div class="card"><strong>${s.categories}</strong><div style="color:var(--text-muted);font-size:0.84rem;">Categories</div></div>
+          <div class="card"><strong>${s.products}</strong><div style="color:var(--text-muted);font-size:0.84rem;">Products</div></div>
+          <div class="card"><strong>${s.users}</strong><div style="color:var(--text-muted);font-size:0.84rem;">Encrypted Users</div></div>
+          <div class="card"><strong>${s.orders}</strong><div style="color:var(--text-muted);font-size:0.84rem;">Signed Orders</div></div>
+          <div class="card"><strong>Rs. ${Number(s.revenue).toLocaleString()}</strong><div style="color:var(--text-muted);font-size:0.84rem;">Total Revenue</div></div>
+          <div class="card"><strong>${s.auditEvents}</strong><div style="color:var(--text-muted);font-size:0.84rem;">Audit Logs</div></div>
+        `;
+
+        await Promise.all([loadCategories(), loadProducts(), loadUsers(), loadOrders(), loadAudit()]);
+      }
+
+      async function loadCategories() {
+        const res = await fetch('/api/admin/categories');
+        const data = await res.json();
+        cachedCategories = data.categories || [];
+
+        const sel = document.getElementById('prodCatId');
+        sel.innerHTML = cachedCategories
+          .map((c) => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`)
+          .join('');
+
+        document.getElementById('categoriesTableBody').innerHTML = cachedCategories
+          .map(
+            (c) => `
+          <tr>
+            <td>${c.id}</td>
+            <td>${escapeHtml(c.icon)} <strong>${escapeHtml(c.name)}</strong></td>
+            <td><code>${escapeHtml(c.slug)}</code></td>
+            <td>${escapeHtml(c.description)}</td>
+            <td>${c.product_count}</td>
+            <td style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm cat-edit" data-id="${c.id}">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm cat-del" data-id="${c.id}">Delete</button>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.cat-edit').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const c = cachedCategories.find((x) => x.id === Number(btn.dataset.id));
+            if (!c) return;
+            document.getElementById('catEditId').value = c.id;
+            document.getElementById('catName').value = c.name;
+            document.getElementById('catIcon').value = c.icon;
+            document.getElementById('catDesc').value = c.description;
+            document.getElementById('catSaveBtn').textContent = 'Update Category';
+            document.getElementById('catCancelBtn').style.display = 'inline-flex';
+          });
+        });
+
+        document.querySelectorAll('.cat-del').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const res = await fetch(`/api/admin/categories/${btn.dataset.id}`, { method: 'DELETE' });
+            const d = await res.json();
+            if (!res.ok) return showAlert(d.error || 'Could not delete category.', 'error');
+            showAlert('Category deleted.');
+            loadAll();
+          });
+        });
+      }
+
+      async function loadProducts() {
+        const res = await fetch('/api/admin/products');
+        const data = await res.json();
+        cachedProducts = data.products || [];
+        document.getElementById('productsTableBody').innerHTML = cachedProducts
+          .map(
+            (p) => `
+          <tr>
+            <td>${p.id}</td>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${escapeHtml(p.category_name)}</td>
+            <td>Rs. ${Number(p.price).toLocaleString()}</td>
+            <td>${p.stock}</td>
+            <td>${escapeHtml(p.occasion)}</td>
+            <td style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm prod-edit" data-id="${p.id}">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm prod-del" data-id="${p.id}">Delete</button>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.prod-edit').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = cachedProducts.find((x) => x.id === Number(btn.dataset.id));
+            if (!p) return;
+            document.getElementById('prodEditId').value = p.id;
+            document.getElementById('prodName').value = p.name;
+            document.getElementById('prodCatId').value = p.category_id;
+            document.getElementById('prodPrice').value = p.price;
+            document.getElementById('prodStock').value = p.stock;
+            document.getElementById('prodOccasion').value = p.occasion;
+            document.getElementById('prodImage').value = p.image_url;
+            document.getElementById('prodDesc').value = p.description;
+            document.getElementById('prodFeatured').checked = Boolean(p.is_featured);
+            document.getElementById('prodSaveBtn').textContent = 'Update Product';
+            document.getElementById('prodCancelBtn').style.display = 'inline-flex';
+          });
+        });
+
+        document.querySelectorAll('.prod-del').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const res = await fetch(`/api/admin/products/${btn.dataset.id}`, { method: 'DELETE' });
+            const d = await res.json();
+            if (!res.ok) return showAlert(d.error || 'Could not delete product.', 'error');
+            showAlert('Product deleted.');
+            loadAll();
+          });
+        });
+      }
+
+      async function loadUsers() {
+        const res = await fetch('/api/admin/users');
+        const data = await res.json();
+        document.getElementById('usersTableBody').innerHTML = (data.users || [])
+          .map(
+            (u) => `
+          <tr>
+            <td>${u.id}</td>
+            <td><strong>${escapeHtml(u.username)}</strong></td>
+            <td><span class="badge ${u.role === 'admin' ? 'badge-danger' : 'badge-sage'}">${escapeHtml(u.role)}</span></td>
+            <td><span class="mono-box">${escapeHtml(u.email_encrypted)}</span></td>
+            <td>
+              <div class="mono-box" style="margin-bottom:4px;">Hash: ${escapeHtml(u.password_hash.slice(0, 36))}...</div><br>
+              <div class="mono-box">Vault: ${escapeHtml(u.password_encrypted)}</div>
+            </td>
+            <td>
+              <button type="button" class="btn btn-primary btn-sm decrypt-user-btn" data-id="${u.id}">🔓 Decrypt Record</button>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.decrypt-user-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const res = await fetch(`/api/admin/users/${btn.dataset.id}/decrypt`, { method: 'POST' });
+            const d = await res.json();
+            if (!res.ok) return showAlert(d.error || 'Decrypt failed', 'error');
+            document.getElementById('decryptedBox').innerHTML = `
+              <div class="alert alert-info">
+                <strong>🔓 Decrypted AES-256-GCM Record for User #${d.id} (${escapeHtml(d.username)} — ${escapeHtml(d.role)}):</strong><br>
+                • <strong>Email:</strong> ${escapeHtml(d.email)}<br>
+                • <strong>Phone:</strong> ${escapeHtml(d.phone)}<br>
+                • <strong>Address:</strong> ${escapeHtml(d.address)}<br>
+                • <strong>Decrypted Password:</strong> <code>${escapeHtml(d.password)}</code><br>
+                <small>${escapeHtml(d.algorithm)}</small>
+              </div>
+            `;
+            loadAudit();
+          });
+        });
+      }
+
+      async function loadOrders() {
+        const res = await fetch('/api/admin/orders');
+        const data = await res.json();
+        const statuses = ['Confirmed', 'Preparing Blooms', 'Out for Delivery', 'Delivered', 'Cancelled'];
+        document.getElementById('ordersTableBody').innerHTML = (data.orders || [])
+          .map(
+            (o) => `
+          <tr>
+            <td><strong>${escapeHtml(o.orderCode)}</strong></td>
+            <td>${escapeHtml(o.customerName)}</td>
+            <td>${escapeHtml(o.deliveryAddress)}<br><small>(${o.lat.toFixed(4)}, ${o.lng.toFixed(4)})</small></td>
+            <td>Rs. ${Number(o.totalAmount).toLocaleString()}</td>
+            <td><span class="badge ${o.signatureValid ? 'badge-success' : 'badge-danger'}">${o.signatureValid ? '✓ Valid' : '✗ Invalid'}</span></td>
+            <td>
+              <select class="order-status-sel" data-id="${o.id}">
+                ${statuses.map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.order-status-sel').forEach((sel) => {
+          sel.addEventListener('change', async () => {
+            await fetch(`/api/admin/orders/${sel.dataset.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: sel.value })
+            });
+            showAlert('Order status updated.');
+          });
+        });
+      }
+
+      async function loadAudit() {
+        const res = await fetch('/api/admin/audit-logs');
+        const data = await res.json();
+        document.getElementById('auditTableBody').innerHTML = (data.logs || [])
+          .map(
+            (l) => `
+          <tr>
+            <td>${escapeHtml(l.created_at)}</td>
+            <td><code>${escapeHtml(l.event_type)}</code></td>
+            <td><span class="badge ${l.severity === 'HIGH' ? 'badge-danger' : l.severity === 'WARN' ? 'badge-primary' : 'badge-sage'}">${escapeHtml(l.severity)}</span></td>
+            <td>${escapeHtml(l.actor)}</td>
+            <td>${escapeHtml(l.details)}</td>
+            <td>${escapeHtml(l.ip)}</td>
+          </tr>
+        `
+          )
+          .join('');
+      }
+
+      document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('catEditId').value;
+        const body = {
+          name: document.getElementById('catName').value.trim(),
+          icon: document.getElementById('catIcon').value.trim() || '🌸',
+          description: document.getElementById('catDesc').value.trim()
+        };
+        const url = editId ? `/api/admin/categories/${editId}` : '/api/admin/categories';
+        const method = editId ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (!res.ok) return showAlert(d.error || 'Category save failed.', 'error');
+        document.getElementById('catEditId').value = '';
+        document.getElementById('catName').value = '';
+        document.getElementById('catDesc').value = '';
+        document.getElementById('catSaveBtn').textContent = '+ Add Category';
+        document.getElementById('catCancelBtn').style.display = 'none';
+        showAlert(editId ? 'Category updated!' : 'New category added and synced to storefront!');
+        loadAll();
+      });
+
+      document.getElementById('catCancelBtn').addEventListener('click', () => {
+        document.getElementById('catEditId').value = '';
+        document.getElementById('catName').value = '';
+        document.getElementById('catDesc').value = '';
+        document.getElementById('catSaveBtn').textContent = '+ Add Category';
+        document.getElementById('catCancelBtn').style.display = 'none';
+      });
+
+      document.getElementById('productForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('prodEditId').value;
+        const body = {
+          name: document.getElementById('prodName').value.trim(),
+          category_id: Number(document.getElementById('prodCatId').value),
+          price: Number(document.getElementById('prodPrice').value),
+          stock: Number(document.getElementById('prodStock').value),
+          occasion: document.getElementById('prodOccasion').value.trim(),
+          image_url: document.getElementById('prodImage').value,
+          description: document.getElementById('prodDesc').value.trim(),
+          is_featured: document.getElementById('prodFeatured').checked
+        };
+        const url = editId ? `/api/admin/products/${editId}` : '/api/admin/products';
+        const method = editId ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (!res.ok) return showAlert(d.error || 'Product save failed.', 'error');
+        document.getElementById('prodEditId').value = '';
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodDesc').value = '';
+        document.getElementById('prodSaveBtn').textContent = '+ Add Product';
+        document.getElementById('prodCancelBtn').style.display = 'none';
+        showAlert(editId ? 'Product updated!' : 'New product added to storefront!');
+        loadAll();
+      });
+
+      document.getElementById('prodCancelBtn').addEventListener('click', () => {
+        document.getElementById('prodEditId').value = '';
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodDesc').value = '';
+        document.getElementById('prodSaveBtn').textContent = '+ Add Product';
+        document.getElementById('prodCancelBtn').style.display = 'none';
+      });
+
+      document.getElementById('groqForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const apiKey = document.getElementById('groqKeyInput').value.trim();
+        await fetch('/api/admin/settings/groq', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey })
+        });
+        document.getElementById('groqKeyInput').value = '';
+        showAlert('Groq API key encrypted with AES-256-GCM and saved.');
+      });
+
+      document.getElementById('clearGroqBtn').addEventListener('click', async () => {
+        await fetch('/api/admin/settings/groq', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey: '' })
+        });
+        showAlert('Cleared Groq key; crash-proof offline FAQ mode active.');
+      });
+
+      document.addEventListener('DOMContentLoaded', loadAll);
+    })();
+  </script>
+</body>
+</html>

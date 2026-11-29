@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Encrypted Checkout — Floral Blossom</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="Floral Blossom Home">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Encrypted Checkout</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="/">Home</a>
+        <a href="/#catalog">Shop</a>
+        <a href="/orders">My Orders</a>
+        <a href="/security">Security Specs</a>
+      </nav>
+      <div class="header-controls">
+        <div class="a11y-font-group">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+        <div id="authNavSlot" class="header-controls"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h1>Encrypted Bouquet Checkout</h1>
+          <p>Checkout uses a stricter <strong>5-minute Auto-Logout</strong> policy and generates an <strong>RSA-SHA256 Digital Signature</strong> receipt.</p>
+        </div>
+        <span class="badge badge-primary">Topic: Checkout (5m Idle Timer)</span>
+      </div>
+
+      <div id="checkoutAlert" role="alert"></div>
+
+      <div class="map-grid" style="grid-template-columns:1fr 1.1fr;">
+        <div class="card">
+          <h3>1. Delivery Address &amp; Order Summary</h3>
+          <div id="checkoutSummary" style="margin-bottom:16px;"></div>
+
+          <form id="checkoutForm">
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="deliveryAddress">Delivery Address (Encrypted in DB)</label>
+                <span id="delivCounter" class="char-counter">0 / 160</span>
+              </div>
+              <input type="text" id="deliveryAddress" maxlength="160" required value="University of Sargodha (UOS), University Road, Sargodha" />
+              <div id="delivError" class="field-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label>Selected Map Coordinates</label>
+              <input type="text" id="coordDisplay" readonly value="32.0740, 72.6861 (University of Sargodha)" />
+            </div>
+
+            <button type="submit" id="placeOrderBtn" class="btn btn-primary" style="width:100%;">
+              🌸 Confirm &amp; Digitally Sign Order
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>2. Live Delivery Location (Default: UOS Sargodha)</h3>
+          <p style="color:var(--text-muted);font-size:0.86rem;">
+            Click anywhere on the map or share your live GPS coordinates to set the delivery pin.
+          </p>
+          <div id="checkoutMap" style="height:320px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;"></div>
+          <button type="button" id="useMyGpsBtn" class="btn btn-sage btn-sm">📍 Use My Live GPS Location</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Floral Blossom • <a href="/">Back to Storefront</a></span>
+      <span>RSA-SHA256 Order Receipts • AES-256-GCM Encrypted Address</span>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/validation.js"></script>
+  <script src="/js/ai-widget.js"></script>
+  <script>
+    (() => {
+      const { escapeHtml, getCart, saveCart, startIdleAutoLogout } = window.FloralUI;
+      const { LIMITS, attachRealtimeField } = window.FloralValidation;
+      let lat = 32.0740;
+      let lng = 72.6861;
+
+      startIdleAutoLogout({
+        isAdmin: false,
+        topicType: 'checkout',
+        onLogoutRedirect: (msg) => {
+          window.location.href = `/login?next=/checkout&reason=${encodeURIComponent(msg)}`;
+        }
+      });
+
+      const addrEl = document.getElementById('deliveryAddress');
+      attachRealtimeField(addrEl, document.getElementById('delivError'), document.getElementById('delivCounter'), 'address', LIMITS.ADDRESS_MAX);
+
+      function renderSummary() {
+        const cart = getCart();
+        const box = document.getElementById('checkoutSummary');
+        if (cart.length === 0) {
+          box.innerHTML = `<div class="alert alert-info">Your cart is empty. <a href="/">Browse bouquets first</a>.</div>`;
+          document.getElementById('placeOrderBtn').disabled = true;
+          return;
+        }
+        let total = 0;
+        const rows = cart.map((i) => {
+          total += i.price * i.qty;
+          return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+            <span>${escapeHtml(i.name)} × ${i.qty}</span>
+            <strong>Rs. ${(i.price * i.qty).toLocaleString()}</strong>
+          </div>`;
+        });
+        rows.push(`<div style="display:flex;justify-content:space-between;padding-top:10px;font-size:1.1rem;">
+          <strong>Total</strong>
+          <strong class="price-tag">Rs. ${total.toLocaleString()}</strong>
+        </div>`);
+        box.innerHTML = rows.join('');
+      }
+      renderSummary();
+
+      if (typeof window.L !== 'undefined') {
+        const map = window.L.map('checkoutMap').setView([lat, lng], 15);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+        const marker = window.L.marker([lat, lng]).addTo(map).bindPopup('University of Sargodha (Default)').openPopup();
+
+        map.on('click', (e) => {
+          lat = e.latlng.lat;
+          lng = e.latlng.lng;
+          marker.setLatLng([lat, lng]).bindPopup('Selected Delivery Pin').openPopup();
+          document.getElementById('coordDisplay').value = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        });
+
+        document.getElementById('useMyGpsBtn').addEventListener('click', () => {
+          if (!navigator.geolocation) return;
+          navigator.geolocation.getCurrentPosition((pos) => {
+            lat = pos.coords.latitude;
+            lng = pos.coords.longitude;
+            map.setView([lat, lng], 16);
+            marker.setLatLng([lat, lng]).bindPopup('Your Live GPS Location').openPopup();
+            document.getElementById('coordDisplay').value = `${lat.toFixed(4)}, ${lng.toFixed(4)} (Live GPS)`;
+          });
+        });
+      }
+
+      document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const alertBox = document.getElementById('checkoutAlert');
+        const cart = getCart();
+        if (cart.length === 0) return;
+
+        const btn = document.getElementById('placeOrderBtn');
+        btn.disabled = true;
+        btn.textContent = 'Signing & Saving Order...';
+
+        try {
+          const res = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              items: cart.map((i) => ({ id: i.id, qty: i.qty })),
+              deliveryAddress: addrEl.value.trim(),
+              lat,
+              lng
+            })
+          });
+          const data = await res.json();
+          if (res.status === 401) {
+            window.location.href = `/login?next=/checkout&reason=${encodeURIComponent('Please log in as a customer to complete checkout.')}`;
+            return;
+          }
+          if (!res.ok) {
+            alertBox.className = 'alert alert-error';
+            alertBox.textContent = data.error || 'Could not place order.';
+            return;
+          }
+          saveCart([]);
+          alertBox.className = 'alert alert-success';
+          alertBox.innerHTML = `
+            <strong>Order ${escapeHtml(data.order.orderCode)} Confirmed &amp; Digitally Signed!</strong><br>
+            RSA-SHA256 Signature: <span class="mono-box">${escapeHtml(data.order.digitalSignature.slice(0, 64))}...</span><br>
+            <a href="/orders" class="btn btn-sage btn-sm" style="margin-top:8px;">View &amp; Verify Receipt →</a>
+          `;
+          renderSummary();
+        } catch (err) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = err.message || 'Order failed.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🌸 Confirm & Digitally Sign Order';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

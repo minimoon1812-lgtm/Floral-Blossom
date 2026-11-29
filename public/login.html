@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Login — Floral Blossom</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="Return to Floral Blossom Home">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Botanical Studio • Home</span>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Navigation">
+        <a href="/">Home</a>
+        <a href="/#catalog">Shop</a>
+        <a href="/security">Security Specs</a>
+      </nav>
+      <div class="header-controls">
+        <div class="a11y-font-group" role="group" aria-label="Text size on this page only">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root">
+    <div class="auth-shell card">
+      <span class="badge badge-sage" style="margin-bottom:10px;">🔐 Encrypted Customer Portal</span>
+      <h1 style="font-size:2rem;margin-bottom:6px;">Welcome Back</h1>
+      <p style="color:var(--text-muted);margin-bottom:18px;">
+        Your username and password are encrypted in your browser using <strong>RSA-2048 OAEP + AES-256-GCM</strong> before leaving your device.
+      </p>
+
+      <div id="loginAlert" role="alert"></div>
+
+      <form id="customerLoginForm" novalidate>
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="loginIdentifier">Email or Alphabet Username</label>
+            <span id="idCounter" class="char-counter">0 / 50</span>
+          </div>
+          <input type="text" id="loginIdentifier" maxlength="50" required placeholder="ayesha@floralblossom.pk or Ayesha Khan" />
+          <div id="idError" class="field-error"></div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="loginPassword">Password</label>
+            <span id="pwCounter" class="char-counter">0 / 32</span>
+          </div>
+          <input type="password" id="loginPassword" maxlength="32" required placeholder="Enter your password" />
+          <div id="pwError" class="field-error"></div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;">
+          🔒 Encrypt &amp; Sign In
+        </button>
+      </form>
+
+      <p style="margin-top:16px;text-align:center;font-size:0.9rem;color:var(--text-muted);">
+        New to Floral Blossom? <a href="/signup">Create a Customer Account</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Floral Blossom • <a href="/">Return Home</a></span>
+      <span>Customer Auth • Separate from Admin Portal</span>
+    </div>
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/crypto-client.js"></script>
+  <script src="/js/ai-widget.js"></script>
+  <script>
+    (() => {
+      const idEl = document.getElementById('loginIdentifier');
+      const pwEl = document.getElementById('loginPassword');
+      const idCounter = document.getElementById('idCounter');
+      const pwCounter = document.getElementById('pwCounter');
+      const idErr = document.getElementById('idError');
+      const pwErr = document.getElementById('pwError');
+      const alertBox = document.getElementById('loginAlert');
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('reason')) {
+        alertBox.className = 'alert alert-info';
+        alertBox.textContent = params.get('reason');
+      }
+
+      idEl.addEventListener('input', () => {
+        const v = idEl.value.trim();
+        idCounter.textContent = `${v.length} / 50`;
+        if (v && !v.includes('@') && /\d/.test(v)) {
+          idErr.textContent = 'Username cannot contain numbers (123). Enter alphabets only or a valid email.';
+          idEl.classList.add('input-error');
+        } else if (v.length > 50) {
+          idErr.textContent = 'Email/username limit (50 chars) exceeded.';
+          idEl.classList.add('input-error');
+        } else {
+          idErr.textContent = '';
+          idEl.classList.remove('input-error');
+        }
+      });
+
+      pwEl.addEventListener('input', () => {
+        pwCounter.textContent = `${pwEl.value.length} / 32`;
+        pwErr.textContent = pwEl.value.length > 32 ? 'Password limit (32 chars) exceeded.' : '';
+      });
+
+      document.getElementById('customerLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.className = '';
+        alertBox.textContent = '';
+
+        const identifier = idEl.value.trim();
+        const password = pwEl.value;
+        if (!identifier || !password) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = 'Please enter both email/username and password.';
+          return;
+        }
+        if (!identifier.includes('@') && /\d/.test(identifier)) {
+          idErr.textContent = 'Username must contain only alphabets.';
+          return;
+        }
+
+        const btn = document.getElementById('loginSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Encrypting with RSA-2048 + AES-GCM...';
+
+        try {
+          const envelope = await window.FloralCrypto.encryptEnvelope({
+            identifier,
+            password,
+            topicType: 'browsing',
+            ts: Date.now()
+          });
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ envelope })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alertBox.className = 'alert alert-error';
+            alertBox.textContent = data.error || 'Login failed.';
+          } else {
+            window.location.href = params.get('next') || '/';
+          }
+        } catch (err) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = err.message || 'Login request failed.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔒 Encrypt & Sign In';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

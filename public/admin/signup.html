@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Sign Up — Floral Blossom Backend</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="Floral Blossom Home">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Isolated Admin Registration</span>
+        </div>
+      </a>
+      <div class="header-controls">
+        <div class="a11y-font-group">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root">
+    <div class="auth-shell card" style="width:min(540px, 94vw);">
+      <span class="badge badge-danger" style="margin-bottom:10px;">🛡️ Separate Admin Sign Up</span>
+      <h1 style="font-size:2rem;margin-bottom:6px;">Register New Admin</h1>
+      <p style="color:var(--text-muted);margin-bottom:18px;">
+        Requires Admin Invite Code (<code>FB-UOS-ADMIN-2026</code>), unique password, and real-time regex validation.
+      </p>
+
+      <div id="admSuAlert" role="alert"></div>
+
+      <form id="adminSignupForm" novalidate>
+        <div class="form-group">
+          <label for="admInvite" class="form-label-row">Admin Invite Code</label>
+          <input type="text" id="admInvite" required placeholder="FB-UOS-ADMIN-2026" />
+        </div>
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="admUser">Username (Alphabets Only)</label>
+            <span id="admUCnt" class="char-counter">0 / 30</span>
+          </div>
+          <input type="text" id="admUser" required placeholder="e.g., Bilal Ahmed" />
+          <div id="admUErr" class="field-error"></div>
+        </div>
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="admEmail">Email (Max 50 Chars)</label>
+            <span id="admECnt" class="char-counter">0 / 50</span>
+          </div>
+          <input type="email" id="admEmail" required placeholder="bilal.admin@floralblossom.pk" />
+          <div id="admEErr" class="field-error"></div>
+        </div>
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="admPhone">Phone (Digits Only)</label>
+            <span id="admPCnt" class="char-counter">0 / 15</span>
+          </div>
+          <input type="tel" id="admPhone" required placeholder="03009876543" />
+          <div id="admPErr" class="field-error"></div>
+        </div>
+        <div class="form-group">
+          <div class="form-label-row">
+            <label for="admPass">Unique Password</label>
+            <span id="admPwCnt" class="char-counter">0 / 32</span>
+          </div>
+          <input type="password" id="admPass" required placeholder="8–32 chars, upper, lower, digit & symbol" />
+          <div id="admPwErr" class="field-error"></div>
+        </div>
+
+        <button type="submit" id="admSuBtn" class="btn btn-primary" style="width:100%;">
+          🛡️ Create Admin Account
+        </button>
+      </form>
+
+      <p style="margin-top:14px;text-align:center;font-size:0.88rem;color:var(--text-muted);">
+        Already an admin? <a href="/admin/login">Admin Login</a>
+      </p>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/validation.js"></script>
+  <script src="/js/crypto-client.js"></script>
+  <script>
+    (() => {
+      const { LIMITS, attachRealtimeField, validateField } = window.FloralValidation;
+      const uEl = document.getElementById('admUser');
+      const eEl = document.getElementById('admEmail');
+      const pEl = document.getElementById('admPhone');
+      const pwEl = document.getElementById('admPass');
+      const invEl = document.getElementById('admInvite');
+      const alertBox = document.getElementById('admSuAlert');
+
+      const cU = attachRealtimeField(uEl, document.getElementById('admUErr'), document.getElementById('admUCnt'), 'username', LIMITS.USERNAME_MAX);
+      const cE = attachRealtimeField(eEl, document.getElementById('admEErr'), document.getElementById('admECnt'), 'email', LIMITS.EMAIL_MAX);
+      const cP = attachRealtimeField(pEl, document.getElementById('admPErr'), document.getElementById('admPCnt'), 'phone', LIMITS.PHONE_MAX);
+      const cPw = attachRealtimeField(pwEl, document.getElementById('admPwErr'), document.getElementById('admPwCnt'), 'password', LIMITS.PASSWORD_MAX);
+
+      document.getElementById('adminSignupForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.className = '';
+        alertBox.textContent = '';
+
+        if (!cU() || !cE() || !cP() || !cPw() || validateField('username', uEl.value)) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = 'Please fix validation errors.';
+          return;
+        }
+        const btn = document.getElementById('admSuBtn');
+        btn.disabled = true;
+        try {
+          const envelope = await window.FloralCrypto.encryptEnvelope({
+            inviteCode: invEl.value.trim(),
+            username: uEl.value.trim(),
+            email: eEl.value.trim(),
+            phone: pEl.value.trim(),
+            password: pwEl.value
+          });
+          const res = await fetch('/api/admin/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ envelope })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alertBox.className = 'alert alert-error';
+            alertBox.textContent = data.error || 'Admin signup failed.';
+          } else {
+            window.location.href = '/admin/dashboard';
+          }
+        } catch (err) {
+          alertBox.className = 'alert alert-error';
+          alertBox.textContent = err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "floral-blossom",
+  "version": "1.0.0",
+  "description": "Floral Blossom Boutique E-Commerce & Information Security Web Engineering Project",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/verify.js"
+  },
+  "keywords": ["floral", "ecommerce", "security", "sqlite", "encryption"],
+  "license": "MIT"
+}

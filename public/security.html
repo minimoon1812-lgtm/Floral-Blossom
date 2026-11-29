@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security &amp; Web Engineering Specifications — Floral Blossom</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link" aria-label="Floral Blossom Home">
+        <img src="/favicon.svg" alt="Floral Blossom Logo" />
+        <div class="brand-title">
+          <strong>Floral Blossom</strong>
+          <span>Web Engineering &amp; InfoSec</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="/">Home</a>
+        <a href="/#catalog">Shop &amp; Filters</a>
+        <a href="/#location-map">Live Map (UOS)</a>
+        <a href="/security">Security Specs</a>
+      </nav>
+      <div class="header-controls">
+        <div class="a11y-font-group">
+          <button type="button" id="fontDecreaseBtn">A-</button>
+          <button type="button" id="fontResetBtn"><span id="fontScaleLabel">100%</span></button>
+          <button type="button" id="fontIncreaseBtn">A+</button>
+        </div>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-sm">🌙 Dark</button>
+        <div id="authNavSlot" class="header-controls"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-scalable-root section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="badge badge-sage" style="margin-bottom:8px;">Viva &amp; Architecture Reference</span>
+          <h1>Web Engineering &amp; Information Security Architecture</h1>
+          <p>Live verification of every encryption algorithm, hashing scheme, digital signature, X.509 certificate, regex rule, filter, and limit implemented in Floral Blossom.</p>
+        </div>
+      </div>
+
+      <div class="product-grid" style="grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));margin-bottom:24px;">
+        <article class="card">
+          <h3>1. Encryption Code (At Rest &amp; In Transit)</h3>
+          <ul>
+            <li><strong>Database At-Rest Encryption:</strong> <code>AES-256-GCM</code> (<code>encryptAES256GCM</code> / <code>decryptAES256GCM</code> in <code>src/security.js</code>) with random 12-byte IV + 16-byte GCM authentication tag for email, phone, address, and vault records.</li>
+            <li><strong>Sending Username &amp; Password:</strong> Hybrid <strong>RSA-2048 OAEP (SHA-256) + AES-256-GCM</strong> envelope (<code>public/js/crypto-client.js</code> &rarr; <code>decryptAuthEnvelope</code> in <code>src/security.js</code>) encrypts credentials before HTTP/HTTPS transmission.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>2. Hashing, Signature &amp; X.509 Certificate</h3>
+          <ul>
+            <li><strong>Hashing:</strong> <code>PBKDF2-HMAC-SHA512</code> (100,000 iterations, 16-byte salt, <code>crypto.timingSafeEqual</code>) + keyed <code>HMAC-SHA256</code> fingerprints to enforce unique passwords across all users.</li>
+            <li><strong>Digital Signature:</strong> <code>RSA-SHA256</code> (<code>signPayload</code> / <code>verifyPayloadSignature</code>) signs every order receipt &amp; session token.</li>
+            <li><strong>TLS Certificate:</strong> Pure-Node ASN.1 DER <strong>X.509 v3 Certificate</strong> (<code>certs/server.crt</code>) powering live HTTPS on port <code>3443</code>.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>3. SQL Injection &amp; Buffer Overflow Guards</h3>
+          <ul>
+            <li><strong>SQL Injection Prevention:</strong> 100% parameterized SQLite prepared statements (<code>db.prepare(...).get/run/all</code>) in <code>src/db.js</code> &amp; <code>src/server.js</code>, plus <code>detectSqlInjection()</code> probe logging.</li>
+            <li><strong>Buffer Overflow Protection:</strong> Strict <code>MAX_BODY_BYTES = 65536</code> (64 KB) stream byte cap in <code>readJsonBody()</code> (returns HTTP 413) plus field-level max lengths.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>4. Session, Cookies &amp; Auto-Logout</h3>
+          <ul>
+            <li><strong>Cookies:</strong> <code>HttpOnly; SameSite=Lax</code> HMAC-signed cookies (<code>fb_session</code> for customers, isolated <code>fb_admin_session</code> for admins).</li>
+            <li><strong>Auto-Logout by Topic Type:</strong>
+              <ul>
+                <li>Customer Browsing: <strong>10 minutes</strong> idle</li>
+                <li>Checkout Page: <strong>5 minutes</strong> idle</li>
+                <li>Admin Dashboard: <strong>3 minutes</strong> idle</li>
+              </ul>
+            </li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>5. Where Filters &amp; Regex Are Used</h3>
+          <ul>
+            <li><strong>Filters (<code>public/js/storefront.js</code> &amp; <code>/api/products</code>):</strong> Category pills, Search keyword filter, Occasion filter, Max Price range slider, and Sort order.</li>
+            <li><strong>Regular Expressions (<code>src/config.js</code> &amp; <code>public/js/validation.js</code>):</strong>
+              <ul>
+                <li>Username: <code>/^[A-Za-z]+(?: [A-Za-z]+)*$/</code> (real-time error on digits like <code>123</code>)</li>
+                <li>Phone: <code>/^[0-9+\-\s()]{10,15}$/</code> (real-time error on alphabets)</li>
+                <li>Email: RFC regex + strict <strong>50-char limit</strong></li>
+                <li>Password: Complexity regex + 8–32 limit + uniqueness check</li>
+              </ul>
+            </li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>6. Non-Functional &amp; AI Agent Features</h3>
+          <ul>
+            <li><strong>Accessibility:</strong> Semantic HTML, ARIA labels, Light/Dark mode, Page Up/Down floating buttons, and <strong>per-page</strong> <code>A- / A+</code> text scaling (scoped only to current page, not Ctrl+ zoom).</li>
+            <li><strong>AI Agent (<code>src/aiAgent.js</code>):</strong> Groq API (<code>1000</code> max_tokens cap) with zero-crash offline Floral FAQ fallback so it never crashes.</li>
+            <li><strong>Live Map:</strong> Defaults to <strong>University of Sargodha (UOS)</strong> with live GPS tracking.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="card">
+        <h3>Live Server X.509 Certificate &amp; Limits Inspector</h3>
+        <pre id="liveSecurityJson" class="mono-box" style="max-width:100%;display:block;white-space:pre-wrap;padding:14px;">Loading live cryptographic status...</pre>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Floral Blossom • <a href="/">Return Home</a></span>
+      <span>University of Sargodha (UOS) • Web Engineering &amp; InfoSec</span>
+    </div>
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/ai-widget.js"></script>
+  <script>
+    window.FloralUI.startIdleAutoLogout({ isAdmin: false, topicType: 'browsing' });
+    fetch('/api/security/public-key')
+      .then((r) => r.json())
+      .then((d) => {
+        document.getElementById('liveSecurityJson').textContent = JSON.stringify(
+          {
+            x509Certificate: d.x509Certificate,
+            limits: d.limits,
+            autoLogoutMs: d.autoLogoutMs,
+            regexRules: d.regexRules,
+            uosLocation: d.uosLocation
+          },
+          null,
+          2
+        );
+      });
+  </script>
+</body>
+</html>
